@@ -30,17 +30,29 @@ target_include_directories(imgui PUBLIC
 )
 target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
+# Core library — no SDL/PortMidi/ImGui dependencies
+add_library(pianotools_core STATIC
+    src/MidiParser.cpp
+    src/NoteTracker.cpp
+    src/ChordModel.cpp
+    src/ChordChecker.cpp
+)
+target_include_directories(pianotools_core PUBLIC ${PROJECT_SOURCE_DIR}/includes)
+
 add_executable(pianotools
     src/main.cpp
+    src/MidiDevice.cpp
+    src/ChordBuilderWindow.cpp
+    src/MidiDeviceWindow.cpp
+    src/KeybedVisualizer.cpp
 )
-
-target_include_directories(pianotools PUBLIC ${PROJECT_SOURCE_DIR}/includes)
 
 target_include_directories(pianotools PRIVATE
     ${PORTMIDI_INCLUDE_DIRS}
 )
 
 target_link_libraries(pianotools PRIVATE
+    pianotools_core
     SDL3::SDL3
     ${PORTMIDI_LIBRARIES}
     imgui
@@ -49,3 +61,28 @@ target_link_libraries(pianotools PRIVATE
 target_compile_options(pianotools PRIVATE
     ${PORTMIDI_CFLAGS_OTHER}
 )
+
+# --- Tests ---
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG        v1.15.2
+)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
+add_executable(pianotools_tests
+    tests/test_midi_parser.cpp
+    tests/test_note_tracker.cpp
+    tests/test_chord_model.cpp
+    tests/test_chord_checker.cpp
+)
+
+target_link_libraries(pianotools_tests PRIVATE
+    pianotools_core
+    GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(pianotools_tests)
