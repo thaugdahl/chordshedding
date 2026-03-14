@@ -18,9 +18,9 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  PmError pm_err = Pm_Initialize();
-  if (pm_err != pmNoError) {
-    std::cerr << "PortMidi init failed: " << Pm_GetErrorText(pm_err) << "\n";
+  PmError portMidiError = Pm_Initialize();
+  if (portMidiError != pmNoError) {
+    std::cerr << "PortMidi init failed: " << Pm_GetErrorText(portMidiError) << "\n";
     SDL_Quit();
     return 1;
   }
@@ -46,8 +46,8 @@ int main(int argc, char *argv[]) {
   std::vector<std::shared_ptr<InputMidiDevice>> inputDevices;
   std::vector<std::shared_ptr<OutputMidiDevice>> outputDevices;
 
-  int device_count = Pm_CountDevices();
-  for (int i = 0; i < device_count; ++i) {
+  int deviceCount = Pm_CountDevices();
+  for (int i = 0; i < deviceCount; ++i) {
     const PmDeviceInfo *info = Pm_GetDeviceInfo(i);
     if (info->input)
       inputDevices.emplace_back(std::make_shared<InputMidiDevice>(info, i));
@@ -56,6 +56,16 @@ int main(int argc, char *argv[]) {
   }
 
   MidiManager midiManager;
+
+  std::string preferredInput = midiManager.loadPreferredInput();
+  if (!preferredInput.empty()) {
+    for (auto &dev : inputDevices) {
+      if (dev->getName() == preferredInput) {
+        midiManager.setActiveInput(dev);
+        break;
+      }
+    }
+  }
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
@@ -83,10 +93,10 @@ int main(int argc, char *argv[]) {
 
     midiDeviceWindow.draw(inputDevices, outputDevices, midiManager, noteTracker);
     chordBuilder.draw(noteTracker, midiManager.getActiveInput() != nullptr);
-    keybed.draw(noteTracker, chordBuilder.getExpectedPCs(), chordBuilder.getRecommendedNotes(), chordBuilder.getShowRecommendedNotes());
 
     ImGui::Render();
     SDL_RenderClear(renderer);
+    keybed.draw(renderer, noteTracker, chordBuilder.getExpectedPitchClasses(), chordBuilder.getRecommendedNotes(), chordBuilder.getShowRecommendedNotes(), chordBuilder.getChordLabel());
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
     SDL_RenderPresent(renderer);
   }

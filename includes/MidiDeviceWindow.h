@@ -17,6 +17,7 @@ public:
 private:
     int selectedInput = 0;
     int selectedOutput = 0;
+    bool selectionSynced = false;
     std::vector<PmEvent> readBuffer = std::vector<PmEvent>(1024);
 };
 

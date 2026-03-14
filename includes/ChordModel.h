@@ -17,9 +17,9 @@ extern const int CHORD_TYPE_COUNT;
 //
 // Inversion n shifts the bottom n notes up by one octave, cycling them to
 // the top.  For k-note chord and inversion n (0 <= n < k):
-//   note[j] = tonic_midi + intervals[(j+n) % k] + 12 * ((j+n) / k)
+//   note[j] = tonicMidi + intervals[(j+n) % k] + 12 * ((j+n) / k)
 //
 // Example: C major [0,4,7], tonic=60, inversion=1 -> [64, 67, 72] = E4 G4 C5
-std::vector<uint8_t> buildChord(const ChordType &chord, uint8_t tonic_midi, int inversion);
+std::vector<uint8_t> buildChord(const ChordType &chord, uint8_t tonicMidi, int inversion);
 
 #endif /* end of include guard: CHORDMODEL_H_4QN8BT2R */

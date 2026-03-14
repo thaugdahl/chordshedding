@@ -1,51 +1,51 @@
 #include "MidiParser.h"
 
-std::optional<MidiEvent> parseMidiEvent(uint32_t raw, uint32_t timestamp) {
-    const uint8_t status = (raw >>  0) & 0xFF;
-    const uint8_t d1     = (raw >>  8) & 0xFF;
-    const uint8_t d2     = (raw >> 16) & 0xFF;
+std::optional<MidiEvent> parseMidiEvent(uint32_t rawMessage, uint32_t timestamp) {
+    const uint8_t status = (rawMessage >>  0) & 0xFF;
+    const uint8_t data1  = (rawMessage >>  8) & 0xFF;
+    const uint8_t data2  = (rawMessage >> 16) & 0xFF;
 
     const uint8_t type    = status & 0xF0;
     const uint8_t channel = status & 0x0F;
 
-    MidiEvent e;
-    e.timestamp = timestamp;
+    MidiEvent event;
+    event.timestamp = timestamp;
 
     switch (type) {
         case 0x80:
-            e.data = MidiEvent::NoteOff{ channel, d1, d2 };
+            event.data = MidiEvent::NoteOff{ channel, data1, data2 };
             break;
         case 0x90:
             // Note-on with velocity 0 is conventionally a note-off
-            if (d2 == 0)
-                e.data = MidiEvent::NoteOff{ channel, d1, 0 };
+            if (data2 == 0)
+                event.data = MidiEvent::NoteOff{ channel, data1, 0 };
             else
-                e.data = MidiEvent::NoteOn{ channel, d1, d2 };
+                event.data = MidiEvent::NoteOn{ channel, data1, data2 };
             break;
         case 0xA0:
-            e.data = MidiEvent::PolyAftertouch{ channel, d1, d2 };
+            event.data = MidiEvent::PolyAftertouch{ channel, data1, data2 };
             break;
         case 0xB0:
-            e.data = MidiEvent::ControlChange{ channel, d1, d2 };
+            event.data = MidiEvent::ControlChange{ channel, data1, data2 };
             break;
         case 0xC0:
-            e.data = MidiEvent::ProgramChange{ channel, d1 };
+            event.data = MidiEvent::ProgramChange{ channel, data1 };
             break;
         case 0xD0:
-            e.data = MidiEvent::Aftertouch{ channel, d1 };
+            event.data = MidiEvent::Aftertouch{ channel, data1 };
             break;
         case 0xE0: {
-            // 14-bit value: LSB in d1, MSB in d2, centered at 0x2000
-            const int16_t value = static_cast<int16_t>((d2 << 7) | d1) - 8192;
-            e.data = MidiEvent::PitchBend{ channel, value };
+            // 14-bit value: LSB in data1, MSB in data2, centered at 0x2000
+            const int16_t value = static_cast<int16_t>((data2 << 7) | data1) - 8192;
+            event.data = MidiEvent::PitchBend{ channel, value };
             break;
         }
         case 0xF0:
             // System/realtime — channel nibble is the sub-type
             switch (status) {
-                case 0xF8: e.data = MidiEvent::Clock{};         break;
-                case 0xFE: e.data = MidiEvent::ActiveSensing{}; break;
-                case 0xFF: e.data = MidiEvent::Reset{};         break;
+                case 0xF8: event.data = MidiEvent::Clock{};         break;
+                case 0xFE: event.data = MidiEvent::ActiveSensing{}; break;
+                case 0xFF: event.data = MidiEvent::Reset{};         break;
                 case 0xF0:
                     // SysEx can't be encoded in a single uint32_t meaningfully;
                     // return nullopt and handle via a separate byte-stream parser.
@@ -58,5 +58,5 @@ std::optional<MidiEvent> parseMidiEvent(uint32_t raw, uint32_t timestamp) {
             return std::nullopt;
     }
 
-    return e;
+    return event;
 }

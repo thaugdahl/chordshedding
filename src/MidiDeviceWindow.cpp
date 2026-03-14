@@ -1,11 +1,7 @@
 #include "MidiDeviceWindow.h"
 #include "MidiParser.h"
 #include "NoteTracker.h"
-#include <array>
 #include <imgui.h>
-#include <iostream>
-#include <ranges>
-#include <string_view>
 
 void MidiDeviceWindow::draw(std::vector<std::shared_ptr<InputMidiDevice>> &inputDevices,
                             std::vector<std::shared_ptr<OutputMidiDevice>> &outputDevices,
@@ -13,6 +9,18 @@ void MidiDeviceWindow::draw(std::vector<std::shared_ptr<InputMidiDevice>> &input
                             NoteTracker &noteTracker) {
     ImGui::SetNextWindowSize(ImVec2{400, 300});
     ImGui::Begin("MIDI Devices");
+
+    if (!selectionSynced) {
+        selectionSynced = true;
+        if (auto active = midiManager.getActiveInput()) {
+            for (int i = 0; i < (int)inputDevices.size(); ++i) {
+                if (inputDevices[i] == active) {
+                    selectedInput = i;
+                    break;
+                }
+            }
+        }
+    }
 
     if (!inputDevices.empty()) {
         std::vector<const char *> inputNames;
@@ -37,31 +45,23 @@ void MidiDeviceWindow::draw(std::vector<std::shared_ptr<InputMidiDevice>> &input
     }
 
     if (ImGui::Button("Apply")) {
-        if (!inputDevices.empty())
+        if (!inputDevices.empty()) {
             midiManager.setActiveInput(inputDevices[selectedInput]);
+            midiManager.savePreferredInput(inputDevices[selectedInput]->getName());
+        }
         if (!outputDevices.empty())
             midiManager.setActiveOutput(outputDevices[selectedOutput]);
     }
 
     if (auto active = midiManager.getActiveInput()) {
-        int numRead = 0;
+        int eventsRead = 0;
         while (active->hasData())
-            numRead = active->read(readBuffer);
-        for (int i = 0; i < numRead; i++) {
+            eventsRead = active->read(readBuffer);
+        for (int i = 0; i < eventsRead; i++) {
             auto event = parseMidiEvent(readBuffer[i].message);
             if (event) noteTracker.processEvent(*event);
         }
 
-        static constexpr std::array<std::string_view, 12> NOTE_NAMES_SHARP = {
-            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-
-        std::cout << "Keys down: ";
-        for (auto i : std::views::iota(0, 88)) {
-            if (noteTracker.isNoteDown(i)) {
-                std::cout << NOTE_NAMES_SHARP[i % 12] << i / 12 - 1 << " ";
-            }
-        }
-        std::cout << "\n";
     }
 
     ImGui::End();

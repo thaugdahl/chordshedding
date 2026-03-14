@@ -1,5 +1,7 @@
 #include "MidiDevice.h"
+#include <SDL3/SDL.h>
 #include <cassert>
+#include <fstream>
 
 // --- InputMidiDevice ---
 
@@ -55,4 +57,24 @@ void MidiManager::setActiveInput(std::shared_ptr<InputMidiDevice> dev) {
 
 void MidiManager::setActiveOutput(std::shared_ptr<OutputMidiDevice> dev) {
     activeOutput = std::move(dev);
+}
+
+void MidiManager::savePreferredInput(const std::string &name) {
+    char *preferencesPath = SDL_GetPrefPath("PianoTools", "PianoTools");
+    if (!preferencesPath) return;
+    std::string path = std::string(preferencesPath) + "preferred_input.txt";
+    SDL_free(preferencesPath);
+    std::ofstream out(path);
+    if (out) out << name;
+}
+
+std::string MidiManager::loadPreferredInput() {
+    char *preferencesPath = SDL_GetPrefPath("PianoTools", "PianoTools");
+    if (!preferencesPath) return {};
+    std::string path = std::string(preferencesPath) + "preferred_input.txt";
+    SDL_free(preferencesPath);
+    std::ifstream in(path);
+    std::string name;
+    if (in) std::getline(in, name);
+    return name;
 }

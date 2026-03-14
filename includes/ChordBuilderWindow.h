@@ -3,6 +3,7 @@
 
 #include <array>
 #include <random>
+#include <string>
 
 class NoteTracker;
 
@@ -10,9 +11,10 @@ class ChordBuilderWindow {
 public:
     void draw(const NoteTracker &noteTracker, bool hasMidiInput);
 
-    const std::array<bool, 12> &getExpectedPCs() const;
+    const std::array<bool, 12> &getExpectedPitchClasses() const;
     const std::array<bool, 128> &getRecommendedNotes() const;
     bool getShowRecommendedNotes() const;
+    std::string getChordLabel() const;
 
 private:
     int selectedTonic = 0;
@@ -23,7 +25,7 @@ private:
     bool randomizeInversion = false;
     bool chordWasCorrect = false;
     bool showRecommendedNotes = false;
-    std::array<bool, 12> expectedPCs{};
+    std::array<bool, 12> expectedPitchClasses{};
     std::array<bool, 128> recommendedNotes{};
     std::mt19937 rng{std::random_device{}()};
 };

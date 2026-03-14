@@ -155,8 +155,8 @@ TEST(ChordModel, RootPositionAscending) {
 
 TEST(ChordModel, InversionsAscending) {
     for (int i = 0; i < CHORD_TYPE_COUNT; i++) {
-        int maxInv = (int)CHORD_TYPES[i].intervals.size() - 1;
-        for (int inv = 0; inv <= maxInv; inv++) {
+        int maxInversion = (int)CHORD_TYPES[i].intervals.size() - 1;
+        for (int inv = 0; inv <= maxInversion; inv++) {
             auto notes = buildChord(CHORD_TYPES[i], 48, inv);
             for (size_t j = 1; j < notes.size(); j++) {
                 EXPECT_GT(notes[j], notes[j - 1])

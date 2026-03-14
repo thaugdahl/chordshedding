@@ -17,16 +17,19 @@ const ChordType CHORD_TYPES[] = {
 
 const int CHORD_TYPE_COUNT = (int)(sizeof(CHORD_TYPES) / sizeof(CHORD_TYPES[0]));
 
-std::vector<uint8_t> buildChord(const ChordType &chord, uint8_t tonic_midi, int inversion) {
-    int k = (int)chord.intervals.size();
-    if (k == 0) return {};
-    inversion = inversion % k;
+std::vector<uint8_t> buildChord(const ChordType &chord, uint8_t tonicMidi, int inversion) {
+
+    int noteCount = (int)chord.intervals.size();
+    if (noteCount == 0) return {};
+
+    inversion = inversion % noteCount;
     std::vector<uint8_t> notes;
-    notes.reserve(k);
-    for (int j = 0; j < k; j++) {
-        int idx = (j + inversion) % k;
-        int octave_shift = (j + inversion) / k;
-        notes.push_back(static_cast<uint8_t>(tonic_midi + chord.intervals[idx] + 12 * octave_shift));
+
+    notes.reserve(noteCount);
+    for (int j = 0; j < noteCount; j++) {
+        int idx = (j + inversion) % noteCount;
+        int octave_shift = (j + inversion) / noteCount;
+        notes.push_back(static_cast<uint8_t>(tonicMidi + chord.intervals[idx] + 12 * octave_shift));
     }
     return notes;
 }

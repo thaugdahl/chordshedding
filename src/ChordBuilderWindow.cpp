@@ -22,11 +22,11 @@ void ChordBuilderWindow::draw(const NoteTracker &noteTracker, bool hasMidiInput)
     }
 
     {
-        static constexpr const char *INV_NAMES[] = {
+        static constexpr const char *INVERSION_NAMES[] = {
             "Root Position", "1st Inversion", "2nd Inversion", "3rd Inversion"};
-        int maxInv = (int)CHORD_TYPES[selectedChordType].intervals.size() - 1;
-        if (selectedInversion > maxInv) selectedInversion = maxInv;
-        ImGui::Combo("Inversion", &selectedInversion, INV_NAMES, maxInv + 1);
+        int maxInversion = (int)CHORD_TYPES[selectedChordType].intervals.size() - 1;
+        if (selectedInversion > maxInversion) selectedInversion = maxInversion;
+        ImGui::Combo("Inversion", &selectedInversion, INVERSION_NAMES, maxInversion + 1);
     }
 
     ImGui::Checkbox("Randomize tonic", &randomizeTonic);
@@ -35,12 +35,14 @@ void ChordBuilderWindow::draw(const NoteTracker &noteTracker, bool hasMidiInput)
     ImGui::SameLine();
     ImGui::Checkbox("Randomize inversion", &randomizeInversion);
     ImGui::Checkbox("Recommended Notes", &showRecommendedNotes);
+    ImGui::SameLine();
+    bool skip = ImGui::Button("Next");
 
-    uint8_t tonic_midi = static_cast<uint8_t>(48 + selectedTonic);
-    auto notes = buildChord(CHORD_TYPES[selectedChordType], tonic_midi, selectedInversion);
+    uint8_t tonicMidi = static_cast<uint8_t>(48 + selectedTonic);
+    auto notes = buildChord(CHORD_TYPES[selectedChordType], tonicMidi, selectedInversion);
     auto check = checkChord(notes, noteTracker, selectedTonic % 12);
 
-    expectedPCs = check.expectedPCs;
+    expectedPitchClasses = check.expectedPitchClasses;
     recommendedNotes = {};
     for (auto n : notes) recommendedNotes[n] = true;
 
@@ -48,14 +50,14 @@ void ChordBuilderWindow::draw(const NoteTracker &noteTracker, bool hasMidiInput)
     bool correct = check.correct;
 
     if (correct) chordWasCorrect = true;
-    if (chordWasCorrect && !anyHeld) {
+    if ((chordWasCorrect && !anyHeld) || skip) {
         if (randomizeTonic)
             selectedTonic = std::uniform_int_distribution<int>(0, 11)(rng);
         if (randomizeChordType)
             selectedChordType = std::uniform_int_distribution<int>(0, CHORD_TYPE_COUNT - 1)(rng);
         if (randomizeInversion) {
-            int maxInv = (int)CHORD_TYPES[selectedChordType].intervals.size() - 1;
-            selectedInversion = std::uniform_int_distribution<int>(0, maxInv)(rng);
+            int maxInversion = (int)CHORD_TYPES[selectedChordType].intervals.size() - 1;
+            selectedInversion = std::uniform_int_distribution<int>(0, maxInversion)(rng);
         } else {
             selectedInversion = 0;
         }
@@ -65,15 +67,15 @@ void ChordBuilderWindow::draw(const NoteTracker &noteTracker, bool hasMidiInput)
     static constexpr std::array<std::string_view, 12> NOTE_NAMES_SHARP = {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
-    static const ImVec4 COL_HIT  = {0.25f, 0.90f, 0.25f, 1.0f};
-    static const ImVec4 COL_MISS = {0.65f, 0.65f, 0.65f, 1.0f};
+    static const ImVec4 HIT_COLOR  = {0.25f, 0.90f, 0.25f, 1.0f};
+    static const ImVec4 MISS_COLOR = {0.65f, 0.65f, 0.65f, 1.0f};
 
     ImGui::Text("Notes:");
     for (auto note : notes) {
         ImGui::SameLine();
         std::string label = std::string(NOTE_NAMES_SHARP[note % 12]) +
                             std::to_string(note / 12 - 1);
-        ImGui::TextColored(check.heldPCs[note % 12] ? COL_HIT : COL_MISS, "%s", label.c_str());
+        ImGui::TextColored(check.heldPitchClasses[note % 12] ? HIT_COLOR : MISS_COLOR, "%s", label.c_str());
     }
 
     ImGui::Spacing();
@@ -90,8 +92,8 @@ void ChordBuilderWindow::draw(const NoteTracker &noteTracker, bool hasMidiInput)
     ImGui::End();
 }
 
-const std::array<bool, 12> &ChordBuilderWindow::getExpectedPCs() const {
-    return expectedPCs;
+const std::array<bool, 12> &ChordBuilderWindow::getExpectedPitchClasses() const {
+    return expectedPitchClasses;
 }
 
 const std::array<bool, 128> &ChordBuilderWindow::getRecommendedNotes() const {
@@ -100,4 +102,13 @@ const std::array<bool, 128> &ChordBuilderWindow::getRecommendedNotes() const {
 
 bool ChordBuilderWindow::getShowRecommendedNotes() const {
     return showRecommendedNotes;
+}
+
+std::string ChordBuilderWindow::getChordLabel() const {
+    static constexpr const char *TONIC_NAMES[] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    static constexpr const char *SHORT_NAMES[] = {
+        "", "m", "dim", "aug", "sus2", "sus4",
+        "maj7", "7", "m7", "mM7", "dim7", "m7b5"};
+    return std::string(TONIC_NAMES[selectedTonic]) + SHORT_NAMES[selectedChordType];
 }

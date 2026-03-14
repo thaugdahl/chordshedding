@@ -46,6 +46,6 @@ struct MidiEvent {
     Data data;
 };
 
-std::optional<MidiEvent> parseMidiEvent(uint32_t raw, uint32_t timestamp = 0);
+std::optional<MidiEvent> parseMidiEvent(uint32_t rawMessage, uint32_t timestamp = 0);
 
 #endif /* end of include guard: MIDIPARSER_H_M3G90VS5 */

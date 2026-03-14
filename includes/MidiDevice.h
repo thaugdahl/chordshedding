@@ -37,6 +37,8 @@ public:
     std::shared_ptr<OutputMidiDevice> getActiveOutput();
     void setActiveInput(std::shared_ptr<InputMidiDevice> dev);
     void setActiveOutput(std::shared_ptr<OutputMidiDevice> dev);
+    void savePreferredInput(const std::string &name);
+    std::string loadPreferredInput();
 
 private:
     std::shared_ptr<InputMidiDevice> activeInput;
